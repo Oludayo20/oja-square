@@ -16,6 +16,8 @@ import {
 import { searchProducts } from "@/lib/api/products";
 import { searchStores } from "@/lib/api/stores";
 import { listMarketplaceCategories } from "@/lib/api/categories";
+import { upcomingEvents } from "@/lib/api/events";
+import EventCard from "@/components/EventCard";
 import { getSignupAsStoreOwnerUrl, getStorefrontUrl } from "@/lib/oja-links";
 import { isLikelyRealCategory, isLikelyRealProduct, isLikelyRealStore } from "@/lib/quality";
 import { sortCategoriesForDisplay, sortProductsImageFirst, sortStoresForDisplay } from "@/lib/sort";
@@ -61,6 +63,7 @@ export default async function HomePage() {
     exploreRaw,
     storesRaw,
     newStoresRaw,
+    events,
   ] = await Promise.all([
     listMarketplaceCategories(20),
     searchProducts({ hasDiscount: true, limit: 14 }, 120),
@@ -73,6 +76,7 @@ export default async function HomePage() {
     // "New Stores" below.
     searchStores({ limit: 16 }),
     searchStores({ sortBy: "createdAt:desc", limit: 10 }),
+    upcomingEvents(8),
   ]);
 
   const categories = sortCategoriesForDisplay(
@@ -252,6 +256,20 @@ export default async function HomePage() {
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
             {categories.slice(0, 8).map((category, i) => (
               <CategoryCard key={category.id} category={category} priority={i < 4} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {events.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8" aria-labelledby="events-heading">
+          <div className="mb-5">
+            <h2 id="events-heading" className="oja-display text-2xl font-bold text-gray-900">Upcoming events</h2>
+            <p className="text-sm text-gray-500">Shows, workshops and nights out from stores on Oja</p>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {events.map((event) => (
+              <EventCard key={event.id} event={event} />
             ))}
           </div>
         </section>
