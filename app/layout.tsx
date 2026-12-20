@@ -32,10 +32,10 @@ export const metadata: Metadata = {
   creator: "Oja",
   publisher: "Oja",
   category: "shopping",
-  alternates: {
-    canonical: "/",
-    languages: { "en-NG": "/", en: "/", "x-default": "/" },
-  },
+  // No site-wide `alternates`: a canonical set here is inherited by every
+  // page that doesn't set its own (404s, /search), pointing them all at the
+  // home page. Each page sets its own canonical; the home page sets "/".
+  // No hreflang either: one language, one country, nothing to alternate.
   robots: {
     index: true,
     follow: true,

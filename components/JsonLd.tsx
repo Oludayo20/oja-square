@@ -1,14 +1,17 @@
 /**
  * Injects a JSON-LD `<script>` block. `dangerouslySetInnerHTML` is the
- * correct, Next.js-documented way to do this (not a real XSS risk here:
- * `data` is always a structured object we built ourselves, never raw user
- * input passed through verbatim).
+ * Next.js-documented way to do this.
+ *
+ * `<` is escaped as `<` because product names, descriptions and
+ * reviews are merchant- and buyer-written text: a description containing
+ * `</script><script>…` would otherwise close this tag and run as code on
+ * oja.com.ng. The escape is still valid JSON, so parsers read it unchanged.
  */
 export function JsonLd({ data }: { data: object }) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
     />
   );
 }

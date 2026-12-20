@@ -6,8 +6,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { cn } from "@/lib/cn";
 import { getMediaUrl, getPrimaryImageUrl } from "@/lib/ecom-api";
-import { getStorefrontUrl } from "@/lib/oja-links";
+import { categoryPath, productPath, slugify, storePath } from "@/lib/routes";
 import type { GlobalSearchResult } from "@/lib/types";
+import MediaImage from "@/components/MediaImage";
 
 function formatNaira(value: string | number) {
   const n = typeof value === "string" ? Number(value) : value;
@@ -121,19 +122,12 @@ export default function SearchBox({ className }: { className?: string }) {
                     return (
                       <a
                         key={product.id}
-                        href={`${getStorefrontUrl(product.store.slug)}/product/${product.slug}`}
+                        href={productPath(product.slug)}
                         className="group flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-gray-50"
                       >
-                        {image ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={image}
-                            alt=""
-                            className="h-10 w-10 rounded object-cover"
-                          />
-                        ) : (
-                          <div className="h-10 w-10 rounded bg-gray-100" />
-                        )}
+                        <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded">
+                          <MediaImage kind="product" src={image} alt="" sizes="40px" className="object-cover" iconClassName="h-5 w-5" />
+                        </span>
                         <div className="min-w-0 flex-1">
                           <div className="truncate text-sm font-medium text-gray-900 group-hover:text-teal-600">
                             {product.name}
@@ -153,10 +147,13 @@ export default function SearchBox({ className }: { className?: string }) {
                   <h4 className="mb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-gray-400">
                     Categories
                   </h4>
-                  {results.categories.map((cat) => (
+                  {/* One suggestion per category page: stores' "Shoes" and "shoes" both open /categories/shoes. */}
+                  {results.categories
+                    .filter((cat, i, all) => all.findIndex((c) => slugify(c.name) === slugify(cat.name)) === i)
+                    .map((cat) => (
                     <Link
                       key={cat.id}
-                      href={`/products?categoryIds=${cat.id}`}
+                      href={categoryPath(slugify(cat.name))}
                       className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-gray-50"
                       onClick={() => setShowSuggestions(false)}
                     >
@@ -179,19 +176,12 @@ export default function SearchBox({ className }: { className?: string }) {
                     return (
                       <a
                         key={store.id}
-                        href={getStorefrontUrl(store.slug)}
+                        href={storePath(store.slug)}
                         className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-gray-50"
                       >
-                        {logo ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={logo}
-                            alt=""
-                            className="h-8 w-8 rounded border border-gray-200"
-                          />
-                        ) : (
-                          <div className="h-8 w-8 rounded border border-gray-200 bg-gray-50" />
-                        )}
+                        <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded border border-gray-200">
+                          <MediaImage kind="store" src={logo} alt="" sizes="32px" className="object-cover" iconClassName="h-4 w-4" />
+                        </span>
                         <span className="text-sm font-medium">{store.name}</span>
                       </a>
                     );
