@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import { Search as SearchIcon } from "lucide-react";
 import { globalSearch } from "@/lib/api/search";
-import {
-  sortCategoriesForDisplay,
-  sortProductsImageFirst,
-  sortStoresForDisplay,
-} from "@/lib/sort";
+import { groupDepartments } from "@/lib/departments";
+import { sortProductsImageFirst, sortStoresForDisplay } from "@/lib/sort";
 import { getSiteUrl } from "@/lib/seo";
 import ProductCard from "@/components/ProductCard";
 import StoreCard from "@/components/StoreCard";
@@ -40,7 +37,8 @@ export default async function SearchPage({ searchParams }: Props) {
   const { q = "" } = await searchParams;
   const result = await globalSearch(q);
   const products = sortProductsImageFirst(result.products);
-  const categories = sortCategoriesForDisplay(result.categories);
+  // Per-store rows merged, so each result links to one category page.
+  const categories = groupDepartments(result.categories);
   const stores = sortStoresForDisplay(result.stores);
   const hasResults = products.length + categories.length + stores.length > 0;
 
@@ -75,7 +73,7 @@ export default async function SearchPage({ searchParams }: Props) {
               <h2 className="oja-display mb-4 text-lg font-700 text-gray-900">Categories</h2>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
                 {categories.map((category) => (
-                  <CategoryCard key={category.id} category={category} />
+                  <CategoryCard key={category.slug} category={category} />
                 ))}
               </div>
             </section>

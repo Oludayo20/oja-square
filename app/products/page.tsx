@@ -4,8 +4,9 @@ import { searchProducts } from "@/lib/api/products";
 import { listMarketplaceCategories } from "@/lib/api/categories";
 import { isLikelyRealProduct } from "@/lib/quality";
 import { sortProductsImageFirst } from "@/lib/sort";
-import { getSiteUrl } from "@/lib/seo";
-import { getStorefrontUrl } from "@/lib/oja-links";
+import { absoluteUrl, getSiteUrl } from "@/lib/seo";
+import { listDepartments } from "@/lib/departments";
+import { categoryPath, paginatedPath, parsePage, productPath } from "@/lib/routes";
 import ProductCard from "@/components/ProductCard";
 import ProductFilters from "@/components/ProductFilters";
 import Pagination from "@/components/Pagination";
@@ -39,33 +40,32 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const description =
     "Browse products from every independent Nigerian merchant on Oja. Filter by category, price, and discount, then buy directly from the store that sells it.";
 
-  // Free-text search results are a thin, endlessly-variable page state.
-  // Standard SEO practice is to keep it crawlable (follow) but not indexed,
-  // same treatment as /search itself. Category/price/discount filters are
-  // real, distinct catalog views and stay indexable.
-  const isSearchResult = Boolean(params.q);
+  // Faceted navigation is where marketplaces leak crawl budget: every
+  // category x price x discount x sort x page combination is a URL. The
+  // rule here, same as Jumia's and Temu's:
+  // - Category filters: the category's own page is the one to rank, so a
+  //   filter that maps to one category canonicalizes to `/categories/{slug}`.
+  // - Free-text search and price ranges: followed, never indexed.
+  // - Plain listing and "on sale": indexed, page 2+ canonical to themselves.
+  const page = parsePage(params.page);
+  let canonical = paginatedPath(params.hasDiscount === "true" ? "/products?hasDiscount=true" : "/products", page);
+  let indexable = !params.q && !params.minPrice && !params.maxPrice;
 
-  // Canonical keeps content-narrowing filters (category/price/discount,
-  // each a genuinely different set of products, worth its own indexed
-  // URL) but strips ordering/pagination noise (`sortBy` reorders the exact
-  // same set; `page` beyond 1 isn't a distinct "topic"). Collapsing
-  // *every* filter combo down to bare /products would prevent a real
-  // category page from ever ranking for its own category's searches.
-  const canonicalParams = new URLSearchParams();
-  if (categoryIds.length) canonicalParams.set("categoryIds", categoryIds.join(","));
-  if (params.minPrice) canonicalParams.set("minPrice", params.minPrice);
-  if (params.maxPrice) canonicalParams.set("maxPrice", params.maxPrice);
-  if (params.hasDiscount === "true") canonicalParams.set("hasDiscount", "true");
-  const canonicalQuery = canonicalParams.toString();
-  const canonical = canonicalQuery ? `/products?${canonicalQuery}` : "/products";
+  if (categoryIds.length) {
+    const departments = await listDepartments().catch(() => []);
+    const owner = departments.find((d) => categoryIds.every((id) => d.categoryIds.includes(id)));
+    if (owner) {
+      canonical = categoryPath(owner.slug);
+    } else {
+      indexable = false;
+    }
+  }
 
   return {
     title,
     description,
     alternates: { canonical },
-    robots: isSearchResult
-      ? { index: false, follow: true }
-      : { index: true, follow: true },
+    robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
     openGraph: { title: `${title} | Oja Square`, description, url: canonical },
   };
 }
@@ -135,7 +135,7 @@ export default async function ProductsPage({ searchParams }: Props) {
             itemListElement: displayItems.slice(0, 24).map((product, i) => ({
               "@type": "ListItem",
               position: i + 1,
-              url: `${getStorefrontUrl(product.store.slug)}/product/${product.slug}`,
+              url: absoluteUrl(productPath(product.slug)),
               name: product.name,
             })),
           }}

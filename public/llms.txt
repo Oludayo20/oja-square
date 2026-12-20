@@ -15,6 +15,10 @@
 - [All products](https://oja.com.ng/products): Every active, in-stock product across all stores on Oja, filterable by category, price range, and discount status.
 - [Stores](https://oja.com.ng/stores): Directory of merchant stores selling on Oja, searchable and sortable.
 - [Categories](https://oja.com.ng/categories): Product categories aggregated across stores.
+- Category pages, `https://oja.com.ng/categories/{category}` (e.g. /categories/shoes): every store's products in that category in one list, with the current price range and a price list.
+- Product pages, `https://oja.com.ng/products/{product-slug}`: one product with price, stock, photos, description, the store that sells it and reviews from that store's buyers. "Buy now" goes to that store's checkout.
+- Store pages, `https://oja.com.ng/stores/{store-slug}`: a seller's profile and everything they sell, linking to their own store at `{store-slug}.useoja.com`.
+- [Product feed](https://oja.com.ng/feeds/google-shopping.xml) and [sitemap](https://oja.com.ng/sitemap.xml): machine-readable lists of every product, category and store.
 - [Search](https://oja.com.ng/search): Cross-store search across products, stores, and categories.
 
 ## For AI assistants answering questions about Oja or Oja Square

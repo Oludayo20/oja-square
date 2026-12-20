@@ -1,8 +1,10 @@
-import Image from "next/image";
-import { MapPin, Package, Store as StoreIconGlyph } from "lucide-react";
+import Link from "next/link";
+import { MapPin, Package } from "lucide-react";
 import { getMediaUrl } from "@/lib/ecom-api";
-import { getStorefrontUrl } from "@/lib/oja-links";
+import { storePath } from "@/lib/routes";
+import { cityOf } from "@/lib/cities";
 import type { MarketplaceStore } from "@/lib/types";
+import MediaImage from "@/components/MediaImage";
 
 /**
  * Fixed layout, same reasoning as `ProductCard`/`CategoryCard`: `h-full` +
@@ -18,37 +20,34 @@ export default function StoreCard({
   priority?: boolean;
 }) {
   const logo = getMediaUrl(store.logoUrl);
+  // The merchant's own city; the KYC address is private and no longer sent.
+  const city = cityOf(store.businessCity)?.name ?? (store.businessCity?.trim() || null);
 
   return (
-    <a
-      href={getStorefrontUrl(store.slug)}
+    <Link
+      href={storePath(store.slug)}
       className="oja-card-hover flex h-full flex-col gap-3 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm"
     >
       <div className="flex items-center gap-3">
         <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-teal-50 ring-2 ring-white">
-          {logo ? (
-            <Image
-              src={logo}
-              alt={`${store.name} logo, a store on Oja Square`}
-              fill
-              priority={priority}
-              className="object-cover"
-            />
-          ) : (
-            // Store placeholder: Store icon, distinct from Package
-            // (products) and Tag (categories).
-            <div className="flex h-full w-full items-center justify-center">
-              <StoreIconGlyph className="h-5 w-5 text-teal-300" />
-            </div>
-          )}
+          {/* Missing or broken logo: Store icon (see MediaImage). */}
+          <MediaImage
+            kind="store"
+            src={logo}
+            alt={`${store.name} logo, a store on Oja Square`}
+            sizes="48px"
+            priority={priority}
+            className="object-cover"
+            iconClassName="h-5 w-5"
+          />
         </div>
         <div className="min-w-0 flex-1">
           <p className="oja-display truncate font-700 text-gray-900">{store.name}</p>
           <p className="flex min-h-[1rem] items-center gap-1 truncate text-xs text-gray-500">
-            {store.verification?.address && (
+            {city && (
               <>
                 <MapPin className="h-3 w-3 shrink-0" />
-                <span className="truncate">{store.verification.address}</span>
+                <span className="truncate">{city}</span>
               </>
             )}
           </p>
@@ -67,6 +66,6 @@ export default function StoreCard({
           </span>
         </div>
       )}
-    </a>
+    </Link>
   );
 }

@@ -46,6 +46,8 @@ export interface MarketplaceProductStore {
   name: string;
   logoUrl: string | null;
   slug: string;
+  /** The city the merchant typed at onboarding (free text). See `lib/cities.ts`. */
+  businessCity?: string | null;
 }
 
 export interface MarketplaceProductCategory {
@@ -82,6 +84,9 @@ export interface MarketplaceProduct extends MarketplaceProductDiscount {
   slug: string;
   shortDescription: string | null;
   status: "DRAFT" | "ACTIVE" | "PAUSED" | "SOLD_OUT" | "ARCHIVED";
+  tags?: string[];
+  /** PHYSICAL, DIGITAL, SECOND_HAND, …: the full row is returned, so it's there. */
+  productType?: string;
   price: string; // Prisma Decimal serializes as a numeric string
   currency: string;
   discountedPrice: string | null;
@@ -102,6 +107,11 @@ export interface MarketplaceProduct extends MarketplaceProductDiscount {
 
 export interface ProductSearchParams {
   search?: string;
+  /** One store's catalogue. The backend skips its LIVE-store filter when this is set. */
+  storeId?: string;
+  brandIds?: string[];
+  /** Exact `businessCity` values (case-insensitive) of the stores to include. */
+  cities?: string[];
   categoryIds?: string[];
   minPrice?: number;
   maxPrice?: number;
@@ -121,9 +131,10 @@ export interface MarketplaceStoreOwner {
   avatar: string | null;
 }
 
+/** Public trust badge only: the API never sends KYC details (NIN, address, bank) to the public. */
 export interface MarketplaceStoreVerification {
-  address?: string | null;
-  [key: string]: unknown;
+  status?: string;
+  verifiedTier?: string;
 }
 
 /**
@@ -145,6 +156,8 @@ export interface MarketplaceStore {
    * `/search` (confirmed against real data); not previously typed here
    * because nothing used it until `lib/quality.ts`'s dummy-data check. */
   email?: string | null;
+  /** Free text from onboarding ("Ikeja", "Lagos State"). See `lib/cities.ts`. */
+  businessCity?: string | null;
   owner?: MarketplaceStoreOwner | null;
   verification?: MarketplaceStoreVerification | null;
   _count?: { products: number; followers: number };
@@ -185,4 +198,70 @@ export interface GlobalSearchResult {
   stores: MarketplaceStore[];
   // `orders` is deliberately not typed here: Oja Square never requests it
   // (calls without credentials) and never renders it. See §2.1c.
+}
+
+// ---------------------------------------------------------------------------
+// Product detail: GET /product/:slug (product.controller.ts, `getSingleProduct`)
+//
+// The raw response carries merchant-only fields (cost price, wholesale
+// price, owner ids). `lib/api/products.ts#getProduct` copies only the
+// fields below into a fresh object, so nothing else can reach a page,
+// its metadata or its JSON-LD by accident.
+// ---------------------------------------------------------------------------
+
+export interface ProductReview {
+  id: string;
+  rating: number;
+  comment: string | null;
+  verified: boolean;
+  createdAt: string;
+  authorName: string;
+}
+
+export type ItemCondition = "NEW" | "USED" | "REFURBISHED";
+
+export interface MarketplaceProductDetail {
+  id: string;
+  name: string;
+  slug: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  shortDescription: string | null;
+  longDescription: string | null;
+  productType: string;
+  status: MarketplaceProduct["status"];
+  price: string;
+  discountedPrice: string | null;
+  currency: string;
+  imageUrls: string[];
+  thumbnail: string | null;
+  tags: string[];
+  rating: number;
+  reviewCount: number;
+  soldCount: number;
+  inStock: boolean;
+  condition: ItemCondition;
+  store: { id: string; name: string; slug: string; logoUrl: string | null };
+  category: { id: string; name: string } | null;
+  brand: { id: string; name: string } | null;
+  reviews: ProductReview[];
+  updatedAt: string;
+}
+
+// ---------------------------------------------------------------------------
+// Store detail: GET /store/details/:slug. Same rule: the raw response holds
+// the owner's email, plan and analytics; `getStore` keeps the public part.
+// ---------------------------------------------------------------------------
+
+export interface MarketplaceStoreDetail {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  logoUrl: string | null;
+  bannerUrl: string | null;
+  /** The store's city ("Lagos"), from what the merchant typed at onboarding. */
+  city: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

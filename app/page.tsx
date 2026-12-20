@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -15,14 +16,15 @@ import {
 } from "lucide-react";
 import { searchProducts } from "@/lib/api/products";
 import { searchStores } from "@/lib/api/stores";
-import { listMarketplaceCategories } from "@/lib/api/categories";
 import { upcomingEvents } from "@/lib/api/events";
 import EventCard from "@/components/EventCard";
-import { getSignupAsStoreOwnerUrl, getStorefrontUrl } from "@/lib/oja-links";
-import { isLikelyRealCategory, isLikelyRealProduct, isLikelyRealStore } from "@/lib/quality";
-import { sortCategoriesForDisplay, sortProductsImageFirst, sortStoresForDisplay } from "@/lib/sort";
+import { getSignupAsStoreOwnerUrl } from "@/lib/oja-links";
+import { listDepartments } from "@/lib/departments";
+import { categoryPath, productPath } from "@/lib/routes";
+import { isLikelyRealProduct, isLikelyRealStore } from "@/lib/quality";
+import { sortProductsImageFirst, sortStoresForDisplay } from "@/lib/sort";
 import { HOME_FAQ } from "@/lib/faqContent";
-import { getSiteUrl } from "@/lib/seo";
+import { absoluteUrl, getSiteUrl } from "@/lib/seo";
 import ProductCard from "@/components/ProductCard";
 import StoreCard from "@/components/StoreCard";
 import CategoryCard from "@/components/CategoryCard";
@@ -30,6 +32,11 @@ import HeroCarousel from "@/components/HeroCarousel";
 import { JsonLd } from "@/components/JsonLd";
 
 export const revalidate = 180;
+
+// Title and description come from the root layout's defaults.
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 /**
  * The home page's sections aren't paginated, unlike `/products`/`/stores`
@@ -65,7 +72,7 @@ export default async function HomePage() {
     newStoresRaw,
     events,
   ] = await Promise.all([
-    listMarketplaceCategories(20),
+    listDepartments().catch(() => []),
     searchProducts({ hasDiscount: true, limit: 14 }, 120),
     searchProducts({ sortBy: "viewCount:desc", limit: 14 }, 120),
     searchProducts({ sortBy: "createdAt:desc", limit: 10 }, 60),
@@ -79,9 +86,8 @@ export default async function HomePage() {
     upcomingEvents(8),
   ]);
 
-  const categories = sortCategoriesForDisplay(
-    categoriesRaw.filter(isLikelyRealCategory),
-  ).slice(0, 10);
+  // Merged marketplace categories, biggest first (`lib/departments.ts`).
+  const categories = categoriesRaw.slice(0, 10);
   const onSale = curateProducts(onSaleRaw.items, 6);
   const mostViewed = curateProducts(mostViewedRaw.items, 6);
   const newArrivals = curateProducts(newArrivalsRaw.items, 4);
@@ -120,8 +126,8 @@ export default async function HomePage() {
           <div className="scrollbar-hide -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6">
             {categories.map((category) => (
               <Link
-                key={category.id}
-                href={`/products?categoryIds=${category.id}`}
+                key={category.slug}
+                href={categoryPath(category.slug)}
                 className="shrink-0 whitespace-nowrap rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition-colors hover:border-teal-400 hover:text-teal-700"
               >
                 {category.name}
@@ -148,8 +154,8 @@ export default async function HomePage() {
             <div className="scrollbar-hide flex-1 overflow-y-auto py-1">
               {categories.slice(0, 10).map((category) => (
                 <Link
-                  key={category.id}
-                  href={`/products?categoryIds=${category.id}`}
+                  key={category.slug}
+                  href={categoryPath(category.slug)}
                   className="group flex items-center justify-between px-4 py-2 text-sm text-gray-600 transition-colors hover:bg-teal-50 hover:text-teal-700"
                 >
                   <span>{category.name}</span>
@@ -255,7 +261,7 @@ export default async function HomePage() {
           />
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
             {categories.slice(0, 8).map((category, i) => (
-              <CategoryCard key={category.id} category={category} priority={i < 4} />
+              <CategoryCard key={category.slug} category={category} priority={i < 4} />
             ))}
           </div>
         </section>
@@ -701,7 +707,7 @@ export default async function HomePage() {
           itemListElement: explore.slice(0, 12).map((product, i) => ({
             "@type": "ListItem",
             position: i + 1,
-            url: `${getStorefrontUrl(product.store.slug)}/product/${product.slug}`,
+            url: absoluteUrl(productPath(product.slug)),
             name: product.name,
           })),
         }}

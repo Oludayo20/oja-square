@@ -1,6 +1,8 @@
 import { Mail, Phone, Share2 } from "lucide-react";
 import Link from "next/link";
-import { listMarketplaceCategories } from "@/lib/api/categories";
+import { listDepartments } from "@/lib/departments";
+import { listKeywords } from "@/lib/keywords";
+import { categoryPath, keywordPath } from "@/lib/routes";
 import { getMarketingBase, getMarketingUrl } from "@/lib/oja-links";
 import AppLogo from "./AppLogo";
 import NewsletterForm from "./NewsletterForm";
@@ -31,15 +33,22 @@ const FALLBACK_CATEGORIES = [
  * Marketing links go to useoja.com; category links stay on Oja Square.
  */
 export default async function Footer() {
-  let categories: { id: string; name: string }[] = [];
+  // Sitewide links to the biggest categories: the same internal-linking
+  // pattern Jumia's and Temu's footers use, so every page passes some
+  // authority to the category pages that matter most.
+  let categories: { slug: string; name: string }[] = [];
   try {
-    categories = (await listMarketplaceCategories(5)).map((c) => ({
-      id: c.id,
-      name: c.name,
+    categories = (await listDepartments()).slice(0, 8).map((d) => ({
+      slug: d.slug,
+      name: d.name,
     }));
   } catch {
     categories = [];
   }
+
+  // "Popular searches" strip, like Jumia's and Temu's footers: sitewide
+  // links to the biggest keyword pages, so they're crawled from every page.
+  const searches = (await listKeywords().catch(() => [])).slice(0, 24);
 
   const year = new Date().getFullYear();
   const marketingHome = getMarketingBase();
@@ -91,9 +100,9 @@ export default async function Footer() {
             <ul className="space-y-4">
               {categories.length > 0
                 ? categories.map((item) => (
-                    <li key={item.id}>
+                    <li key={item.slug}>
                       <Link
-                        href={`/products?categoryIds=${item.id}`}
+                        href={categoryPath(item.slug)}
                         className="text-sm text-gray-600 transition-colors hover:text-teal-600"
                       >
                         {item.name}
@@ -116,6 +125,11 @@ export default async function Footer() {
                   className="text-sm font-semibold text-teal-600 hover:underline"
                 >
                   All categories →
+                </Link>
+              </li>
+              <li>
+                <Link href="/shop" className="text-sm font-semibold text-teal-600 hover:underline">
+                  Popular searches →
                 </Link>
               </li>
             </ul>
@@ -144,6 +158,23 @@ export default async function Footer() {
             </div>
           </div>
         </div>
+
+        {searches.length > 0 && (
+          <nav aria-label="Popular searches" className="mb-10 border-t border-gray-200 pt-8">
+            <h4 className="mb-4 text-xs font-black uppercase tracking-widest text-gray-400">
+              Popular searches
+            </h4>
+            <ul className="flex flex-wrap gap-x-4 gap-y-2">
+              {searches.map((k) => (
+                <li key={k.slug}>
+                  <Link href={keywordPath(k.slug)} className="text-sm text-gray-600 hover:text-teal-600">
+                    {k.phrase}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
 
         <div className="flex flex-col items-center justify-between gap-4 border-t border-gray-200 pt-8 md:flex-row">
           <p className="text-center text-xs text-gray-500">

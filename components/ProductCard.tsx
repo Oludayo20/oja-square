@@ -1,18 +1,11 @@
-import Image from "next/image";
 import Link from "next/link";
-import { Package, Star, Store as StoreIcon } from "lucide-react";
+import { Star, Store as StoreIcon } from "lucide-react";
 import { getPrimaryImageUrl } from "@/lib/ecom-api";
-import { getStorefrontUrl, getStoreHandoffCheckoutUrl } from "@/lib/oja-links";
+import { getStoreHandoffCheckoutUrl } from "@/lib/oja-links";
+import { productPath, storePath } from "@/lib/routes";
+import { formatNaira } from "@/lib/seo";
 import type { MarketplaceProduct } from "@/lib/types";
-
-function formatNaira(value: string | number) {
-  const n = typeof value === "string" ? Number(value) : value;
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    maximumFractionDigits: 0,
-  }).format(n);
-}
+import MediaImage from "@/components/MediaImage";
 
 /**
  * Same-row cards match height regardless of content length: the name is
@@ -42,26 +35,18 @@ export default function ProductCard({
   return (
     <div className="oja-card-hover flex h-full flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
       <Link
-        href={getStorefrontUrl(product.store.slug) + `/product/${product.slug}`}
+        href={productPath(product.slug)}
         className="group relative block aspect-square shrink-0 overflow-hidden bg-gray-50"
       >
-        {image ? (
-          <Image
-            src={image}
-            alt={`${product.name} from ${product.store.name} on Oja Square`}
-            fill
-            sizes="(min-width: 1024px) 25vw, 50vw"
-            priority={priority}
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
-          />
-        ) : (
-          // Product placeholder: Package icon, distinct from the Tag used
-          // for categories and the Store icon used for stores, so a blank
-          // card still reads as "this is a product" at a glance.
-          <div className="flex h-full w-full items-center justify-center bg-gray-50">
-            <Package className="h-10 w-10 text-gray-300" />
-          </div>
-        )}
+        {/* Missing or broken image: Package icon (see MediaImage). */}
+        <MediaImage
+          kind="product"
+          src={image}
+          alt={`${product.name} from ${product.store.name} on Oja Square`}
+          sizes="(min-width: 1024px) 25vw, 50vw"
+          priority={priority}
+          className="object-cover transition-transform duration-500 group-hover:scale-105"
+        />
         {rating > 0 && (
           <span className="absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-gray-700 shadow-sm">
             <Star className="h-2.5 w-2.5 fill-amber-500 text-amber-500" />
@@ -80,17 +65,17 @@ export default function ProductCard({
           <span className="min-w-0 truncate text-[10px] font-bold uppercase tracking-wide text-gray-400">
             {product.category?.name ?? "General"}
           </span>
-          <a
-            href={getStorefrontUrl(product.store.slug)}
+          <Link
+            href={storePath(product.store.slug)}
             className="flex min-w-0 items-center gap-1 text-[10px] font-black uppercase text-teal-700 hover:underline sm:max-w-[55%] sm:shrink-0"
           >
             <StoreIcon className="h-3 w-3 shrink-0" />
             <span className="truncate">{product.store.name}</span>
-          </a>
+          </Link>
         </div>
 
         <Link
-          href={getStorefrontUrl(product.store.slug) + `/product/${product.slug}`}
+          href={productPath(product.slug)}
           className="line-clamp-2 text-sm font-semibold text-gray-900 hover:text-teal-700"
         >
           {product.name}

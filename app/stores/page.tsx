@@ -4,8 +4,8 @@ import { Search, Store as StoreIcon } from "lucide-react";
 import { searchStores } from "@/lib/api/stores";
 import { isLikelyRealStore } from "@/lib/quality";
 import { sortStoresForDisplay } from "@/lib/sort";
-import { getSiteUrl } from "@/lib/seo";
-import { getStorefrontUrl } from "@/lib/oja-links";
+import { absoluteUrl, getSiteUrl } from "@/lib/seo";
+import { paginatedPath, parsePage, storePath } from "@/lib/routes";
 import StoreCard from "@/components/StoreCard";
 import Pagination from "@/components/Pagination";
 import SellBanner from "@/components/SellBanner";
@@ -30,16 +30,19 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     : "Stores: Discover Nigerian Merchants on Oja";
   const description =
     "Browse independent Nigerian merchant stores selling on Oja. Every store here has active, in-stock products ready to buy.";
-  // `sortBy` reorders the same set (not distinct content); `search` narrows
-  // it to a genuinely different result set and is worth its own indexed URL.
-  const canonical = params.search
-    ? `/stores?search=${encodeURIComponent(params.search)}`
-    : "/stores";
+  // Free-text search is an endless URL space anyone can link to (and a
+  // known spam vector: "?search=<junk>" pages getting indexed), so results
+  // are followed but never indexed. Store names rank through their own
+  // `/stores/{slug}` pages instead. `sortBy` reorders the same stores, so
+  // it's dropped; page 2+ canonicalize to themselves.
+  const page = parsePage(params.page);
+  const canonical = params.search ? "/stores" : paginatedPath("/stores", page);
 
   return {
     title,
     description,
     alternates: { canonical },
+    robots: params.search ? { index: false, follow: true } : { index: true, follow: true },
     openGraph: { title: `${title} | Oja Square`, description, url: canonical },
   };
 }
@@ -139,7 +142,7 @@ export default async function StoresPage({ searchParams }: Props) {
             itemListElement: displayItems.slice(0, 24).map((store, i) => ({
               "@type": "ListItem",
               position: i + 1,
-              url: getStorefrontUrl(store.slug),
+              url: absoluteUrl(storePath(store.slug)),
               name: store.name,
             })),
           }}
